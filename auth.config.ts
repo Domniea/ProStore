@@ -15,6 +15,7 @@ export const authConfig = {
         /\/user\/(.*)/,
         /\/order\/(.*)/,
         /\/admin/,
+        /\/dashboard/,
       ];
 
       // Get pathname from the req URL object
@@ -28,17 +29,22 @@ export const authConfig = {
 
       // Check for session cart cookie
       if (!request.cookies.get('sessionCartId')) {
-        // Generate new session cart id cookie
         const sessionCartId = crypto.randomUUID();
 
-        // Create new response and add the new headers
+        // Forward cookie on the request so server components can read it on first visit
+        const requestHeaders = new Headers(request.headers);
+        const existingCookie = request.headers.get('cookie');
+        requestHeaders.set(
+          'cookie',
+          existingCookie
+            ? `${existingCookie}; sessionCartId=${sessionCartId}`
+            : `sessionCartId=${sessionCartId}`
+        );
+
         const response = NextResponse.next({
-          request: {
-            headers: new Headers(request.headers),
-          },
+          request: { headers: requestHeaders },
         });
 
-        // Set newly generated sessionCartId in the response cookies
         response.cookies.set('sessionCartId', sessionCartId);
 
         return response;
